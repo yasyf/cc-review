@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"strconv"
-	"time"
 
 	"github.com/spf13/cobra"
 
@@ -120,7 +119,7 @@ func runTurnHook(cmd *cobra.Command, send func(ctx context.Context, session, cwd
 	if err != nil {
 		return
 	}
-	if err := launcher.EnsureCurrent(cmd.Context(), 15*time.Second); err != nil {
+	if err := launcher.EnsureCurrent(cmd.Context()); err != nil {
 		return
 	}
 	_ = send(cmd.Context(), in.SessionID, in.Cwd, in.Prompt)
