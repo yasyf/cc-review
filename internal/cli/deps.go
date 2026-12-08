@@ -39,7 +39,7 @@ func ensureCurrent(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	return launcher.EnsureCurrent(ctx, ccd.UpgradeTimeout)
+	return launcher.EnsureCurrent(ctx)
 }
 
 // deps wires the cc-interact substrate commands to cc-review's host: its daemon
@@ -74,5 +74,5 @@ func stop(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	return launcher.Stop(ctx, ccd.UpgradeTimeout)
+	return launcher.Stop(ctx)
 }
