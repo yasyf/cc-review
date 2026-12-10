@@ -1,7 +1,5 @@
 name: Autobump
 on:
-  push:
-    branches: [main]
   schedule:
     - cron: "23 10 * * 1"
   workflow_dispatch:

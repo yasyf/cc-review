@@ -3,6 +3,18 @@ name: Release tag
 on:
   push:
     branches: [main]
+    paths:
+      - "cmd/**"
+      - "internal/**"
+      - "web/**"
+      - "go.mod"
+      - "go.sum"
+      - ".goreleaser.yaml"
+      - "plugin/.claude-plugin/plugin.json"
+      - "!**/*_test.go"
+      - "!**/testdata/**"
+      - "!web/**/*.test.*"
+  workflow_dispatch:
 
 permissions:
   actions: write

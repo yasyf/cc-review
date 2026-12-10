@@ -101,6 +101,9 @@ jobs:
             gh run watch "$run_id" --repo "$GITHUB_REPOSITORY" --exit-status &
             pids+=("$!")
           done
+          gh api --method POST \
+            "repos/${GITHUB_REPOSITORY}/actions/workflows/docs.yml/dispatches" \
+            -f ref=main
           status=0
           for pid in "${pids[@]}"; do
             wait "$pid" || status=1
