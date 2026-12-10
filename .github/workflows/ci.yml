@@ -149,9 +149,11 @@ jobs:
           bunx vite build
 
       - uses: actions/setup-go@v6
+        id: go
         with:
           go-version-file: go.mod
           check-latest: true
+          cache: true
       # The internal/vcs jj backend tests run against a real jj binary and
       # t.Skip without one — install it so they can't silently skip.
       - name: Install jj
@@ -193,57 +195,38 @@ jobs:
           "$ccr" stop
           kill -TERM "$supervisor"
           wait "$supervisor"
-
-  # Static analysis type-checks the tree once per shipped OS. GOOS/GOARCH keep
-  # the darwin leg on a cheap linux runner instead of billing macOS minutes 10x.
-  lint:
-    needs: gate
-    if: ${{ !cancelled() && needs.gate.outputs.run != 'false' && github.event_name != 'schedule' && github.event.action != 'labeled' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        goos: [darwin, linux]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    env:
-      GOOS: ${{ matrix.goos }}
-      GOARCH: ${{ matrix.goos == 'darwin' && 'arm64' || 'amd64' }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.commit || github.sha }}
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: go.mod
-          check-latest: true
-          cache: true
-      - name: golangci-lint
+      - name: Install golangci-lint
+        id: golangci-lint-install
+        if: ${{ !cancelled() && runner.os == 'Linux' && steps.go.outcome == 'success' }}
         uses: golangci/golangci-lint-action@v9
         with:
           version: latest
-
-  vuln:
-    needs: gate
-    if: ${{ !cancelled() && needs.gate.outputs.run != 'false' && github.event_name != 'schedule' && github.event.action != 'labeled' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        goos: [darwin, linux]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    env:
-      GOOS: ${{ matrix.goos }}
-      GOARCH: ${{ matrix.goos == 'darwin' && 'arm64' || 'amd64' }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.commit || github.sha }}
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: go.mod
-          check-latest: true
-          cache: true
-      - name: govulncheck
-        run: |
-          GOOS= GOARCH= go install golang.org/x/vuln/cmd/govulncheck@latest
-          govulncheck ./...
+          install-only: true
+      - name: golangci-lint (darwin)
+        if: ${{ !cancelled() && runner.os == 'Linux' && steps.golangci-lint-install.outcome == 'success' }}
+        env:
+          GOOS: darwin
+          GOARCH: arm64
+        run: golangci-lint run
+      - name: golangci-lint (linux)
+        if: ${{ !cancelled() && runner.os == 'Linux' && steps.golangci-lint-install.outcome == 'success' }}
+        env:
+          GOOS: linux
+          GOARCH: amd64
+        run: golangci-lint run
+      - name: Install govulncheck
+        id: govulncheck-install
+        if: ${{ !cancelled() && runner.os == 'Linux' && steps.go.outcome == 'success' }}
+        run: go install golang.org/x/vuln/cmd/govulncheck@latest
+      - name: govulncheck (darwin)
+        if: ${{ !cancelled() && runner.os == 'Linux' && steps.govulncheck-install.outcome == 'success' }}
+        env:
+          GOOS: darwin
+          GOARCH: arm64
+        run: govulncheck ./...
+      - name: govulncheck (linux)
+        if: ${{ !cancelled() && runner.os == 'Linux' && steps.govulncheck-install.outcome == 'success' }}
+        env:
+          GOOS: linux
+          GOARCH: amd64
+        run: govulncheck ./...
