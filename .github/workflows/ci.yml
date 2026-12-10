@@ -56,12 +56,15 @@ jobs:
             for head in $heads; do
               head_tree="$(gh api "repos/$REPO/git/commits/$head" --jq .tree.sha)" || continue
               [ "$head_tree" = "$tree" ] || continue
-              passed="$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$head&event=pull_request&status=success&per_page=1" --jq .total_count)" || continue
-              if [ "${passed:-0}" -gt 0 ]; then
-                echo "$SHA has the tree of PR head $head, whose CI passed; skipping the rerun"
-                run=false
-                break
-              fi
+              run_ids="$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$head&event=pull_request&status=success" --jq '.workflow_runs[].id')" || continue
+              for run_id in $run_ids; do
+                passed="$(gh api "repos/$REPO/actions/runs/$run_id/jobs" --jq '[.jobs[] | select(.conclusion == "success" and (.name | contains("ubuntu")))] | length')" || continue
+                if [ "${passed:-0}" -gt 0 ]; then
+                  echo "$SHA has the tree of PR head $head, whose linux CI passed in run $run_id; skipping the rerun"
+                  run=false
+                  break 2
+                fi
+              done
             done
           fi
           [ "$run" = false ] || echo "$SHA has no passing PR run at its tree; running the suite"
