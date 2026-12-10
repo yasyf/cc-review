@@ -3,9 +3,22 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore: &ci-paths-ignore
+      - "AGENTS.md"
+      - "CLAUDE.md"
+      - "README.md"
+      - "**/AGENTS.md"
+      - "**/CLAUDE.md"
+      - ".claude/**"
+      - "docs/**"
+      - "great-docs.yml"
+      - ".github/workflows/guides.yml"
+      - ".github/workflows/docs.yml"
+      - ".github/workflows/cc-notes.yml"
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, labeled]
+    paths-ignore: *ci-paths-ignore
   schedule:
     - cron: "41 8 * * 1"
   workflow_dispatch:
