@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, labeled]
+  schedule:
+    - cron: "41 8 * * 1"
   workflow_dispatch:
     inputs:
       commit:
@@ -12,18 +15,11 @@ on:
         required: true
         type: string
 
-# PRs only: cancel-in-progress on main leaves pushed commits with no CI verdict
-# when a later push kills a slow macOS run mid-flight.
 concurrency:
-  group: ci-${{ inputs.commit || github.ref }}
+  group: ci-${{ github.event_name == 'schedule' && 'schedule-' || '' }}${{ github.event.action == 'labeled' && (github.event.label.name == 'macos' && 'labeled-' || format('label-{0}-', github.run_id)) || '' }}${{ inputs.commit || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # On a push to main, decide what is left to grade. run=false: a merged PR
-  # whose head has this exact tree passed CI, so the jobs PR CI also runs are
-  # skipped. macos=false: every file the push changed is a doc or guide file,
-  # so the macOS legs (which PR CI never runs) are skipped too. Any lookup that
-  # fails falls through to running everything.
   gate:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
@@ -34,14 +30,12 @@ jobs:
       pull-requests: read
     outputs:
       run: ${{ steps.check.outputs.run }}
-      macos: ${{ steps.check.outputs.macos }}
     steps:
       - id: check
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
-          BEFORE: ${{ github.event.before }}
         run: |
           run=true
           if tree="$(gh api "repos/$REPO/git/commits/$SHA" --jq .tree.sha)" &&
@@ -58,34 +52,66 @@ jobs:
             done
           fi
           [ "$run" = false ] || echo "$SHA has no passing PR run at its tree; running the suite"
-          macos=true
-          if [ -n "${BEFORE//0/}" ] &&
-            files="$(gh api "repos/$REPO/compare/$BEFORE...$SHA" --jq 'if (.files | length) >= 300 then error("too many files") else .files[] | .filename, (.previous_filename // empty) end')" &&
-            [ -n "$files" ]; then
-            macos=false
-            while IFS= read -r file; do
-              case "$file" in
-                AGENTS.md | CLAUDE.md | README.md | */AGENTS.md | */CLAUDE.md | .claude/* | docs/* | great-docs.yml | \
-                  .github/workflows/guides.yml | .github/workflows/docs.yml | .github/workflows/cc-notes.yml) ;;
-                *) macos=true; echo "$file changed; running the macOS legs"; break ;;
-              esac
-            done <<<"$files"
-          fi
-          [ "$macos" = true ] || echo "$BEFORE..$SHA changes only docs and guide files; skipping the macOS legs"
           echo "run=$run" >> "$GITHUB_OUTPUT"
-          echo "macos=$macos" >> "$GITHUB_OUTPUT"
 
-  # PR CI runs the linux leg; a push adds macOS. The gate drops the linux leg
-  # when the PR already graded this tree, and macOS when only docs moved.
+  monthly:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      due: ${{ steps.check.outputs.due }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ "$(date -u +%-d)" -gt 7 ]; then
+            echo "not the first Monday of the month; skipping"
+            echo "due=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          due=true
+          if tree="$(gh api "repos/$REPO/git/commits/$SHA" --jq .tree.sha)" &&
+            runs="$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?branch=main&status=success&per_page=20" --jq '.workflow_runs[] | "\(.id) \(.head_sha)"')"; then
+            while read -r run_id head_sha; do
+              [ -n "$run_id" ] || continue
+              head_tree="$(gh api "repos/$REPO/git/commits/$head_sha" --jq .tree.sha)" || continue
+              [ "$head_tree" = "$tree" ] || continue
+              ran_macos="$(gh api "repos/$REPO/actions/runs/$run_id/jobs?per_page=20" --jq '[.jobs[] | select(.conclusion == "success" and (.name | contains("macos")))] | length')" || continue
+              if [ "${ran_macos:-0}" -gt 0 ]; then
+                echo "$SHA tree already passed macOS in run $run_id; skipping"
+                due=false
+                break
+              fi
+            done <<<"$runs"
+          fi
+          echo "due=$due" >> "$GITHUB_OUTPUT"
+
   build:
-    needs: gate
-    if: ${{ !cancelled() && (needs.gate.outputs.run != 'false' || needs.gate.outputs.macos != 'false') }}
+    needs: [gate, monthly]
+    if: >-
+      ${{ !cancelled() && ((github.event_name == 'push' && needs.gate.outputs.run != 'false')
+      || (github.event_name == 'pull_request' && (github.event.action != 'labeled' || github.event.label.name == 'macos'))
+      || github.event_name == 'workflow_dispatch'
+      || (github.event_name == 'schedule' && needs.monthly.outputs.due == 'true')) }}
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ (github.event_name == 'pull_request' && fromJSON('[{"os":"ubuntu-latest","jj":"x86_64-unknown-linux-musl"}]')) || (needs.gate.outputs.run == 'false' && fromJSON('[{"os":"macos-latest","jj":"aarch64-apple-darwin"}]')) || (needs.gate.outputs.macos == 'false' && fromJSON('[{"os":"ubuntu-latest","jj":"x86_64-unknown-linux-musl"}]')) || fromJSON('[{"os":"macos-latest","jj":"aarch64-apple-darwin"},{"os":"ubuntu-latest","jj":"x86_64-unknown-linux-musl"}]') }}
+        include: >-
+          ${{ (((github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))
+          || (github.event_name == 'pull_request' && github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'macos')))
+          && fromJSON('[{"os":"macos-latest","jj":"aarch64-apple-darwin"},{"os":"ubuntu-latest","jj":"x86_64-unknown-linux-musl"}]'))
+          || (((github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'macos')
+          || (github.event_name == 'schedule' && needs.monthly.outputs.due == 'true'))
+          && fromJSON('[{"os":"macos-latest","jj":"aarch64-apple-darwin"}]'))
+          || fromJSON('[{"os":"ubuntu-latest","jj":"x86_64-unknown-linux-musl"}]') }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: ${{ matrix.os == 'macos-latest' && 6 || 20 }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -172,7 +198,7 @@ jobs:
   # the darwin leg on a cheap linux runner instead of billing macOS minutes 10x.
   lint:
     needs: gate
-    if: ${{ !cancelled() && needs.gate.outputs.run != 'false' }}
+    if: ${{ !cancelled() && needs.gate.outputs.run != 'false' && github.event_name != 'schedule' && github.event.action != 'labeled' }}
     strategy:
       fail-fast: false
       matrix:
@@ -198,7 +224,7 @@ jobs:
 
   vuln:
     needs: gate
-    if: ${{ !cancelled() && needs.gate.outputs.run != 'false' }}
+    if: ${{ !cancelled() && needs.gate.outputs.run != 'false' && github.event_name != 'schedule' && github.event.action != 'labeled' }}
     strategy:
       fail-fast: false
       matrix:
