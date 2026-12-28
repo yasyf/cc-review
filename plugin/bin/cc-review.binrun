@@ -3,36 +3,36 @@
   "schema": 1,
   "name": "cc-review",
   "kind": "release-binary",
-  "version": {"static": "0.47.4"},
+  "version": {"static": "0.47.5"},
   "platforms": {
     "macos-aarch64": {
-      "size": 12156155,
+      "size": 12156290,
       "hash": "sha256",
-      "digest": "dc8c3377ccbf12eff0c22d5013913ca115b23759f22bf943353cd50749c806d3",
+      "digest": "8ce998bd83594c47746244da167bc6e89fd36a503151fe2bdf54ad61302a0217",
       "format": "tar.gz",
       "path": "cc-review",
       "providers": [
-        {"type": "github-release", "repo": "yasyf/cc-review", "tag": "v0.47.4", "name": "cc-review_0.47.4_darwin_arm64.tar.gz"}
+        {"type": "github-release", "repo": "yasyf/cc-review", "tag": "v0.47.5", "name": "cc-review_0.47.5_darwin_arm64.tar.gz"}
       ]
     },
     "macos-x86_64": {
-      "size": 12722999,
+      "size": 12724565,
       "hash": "sha256",
-      "digest": "ec5438a100bf98b8d1be853aa4c9589ba865d0d75a5b62cc98b7584f40135191",
+      "digest": "73b3c96bc2862201856b5566c57146fa3081e0a5afe013eeeb4f6327754a8b83",
       "format": "tar.gz",
       "path": "cc-review",
       "providers": [
-        {"type": "github-release", "repo": "yasyf/cc-review", "tag": "v0.47.4", "name": "cc-review_0.47.4_darwin_amd64.tar.gz"}
+        {"type": "github-release", "repo": "yasyf/cc-review", "tag": "v0.47.5", "name": "cc-review_0.47.5_darwin_amd64.tar.gz"}
       ]
     },
     "linux-x86_64": {
-      "size": 12195856,
+      "size": 12196101,
       "hash": "sha256",
-      "digest": "6ce59f2e33be25e63ef99c827e0056278844b61645bfe64378793d43bdd62628",
+      "digest": "195f19117b96aef50da7fb8ad7366399c25f23aacb510f6fb2fb3192743caa3b",
       "format": "tar.gz",
       "path": "cc-review",
       "providers": [
-        {"type": "github-release", "repo": "yasyf/cc-review", "tag": "v0.47.4", "name": "cc-review_0.47.4_linux_amd64.tar.gz"}
+        {"type": "github-release", "repo": "yasyf/cc-review", "tag": "v0.47.5", "name": "cc-review_0.47.5_linux_amd64.tar.gz"}
       ]
     }
   }
