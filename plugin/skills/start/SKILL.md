@@ -1,6 +1,6 @@
 ---
 name: start
-description: Start or resume a cc-review review of code Claude just wrote, or of a GitHub PR and its stack. Use when the user asks to review changes, says "/cc-review:start", "review this", "let me review before you change anything", "review PR #123 in cc-review", or wants diff feedback before Claude proceeds.
+description: 'Use when a user asks to review changes, says "/cc-review:start", "review this", "let me review before you change anything", "review PR #123 in cc-review", or wants diff feedback before Claude proceeds. Starts/resumes review of new code or PR stacks.'
 ---
 
 # /cc-review:start
