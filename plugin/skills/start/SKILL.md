@@ -1,11 +1,13 @@
 ---
 name: start
-description: Start or resume a cc-review review of the code Claude just wrote, or of a GitHub pull request and its stack. Opens a PR-like web UI at a localhost URL, streams the human's inline comments back into this session in realtime so Claude can ask clarifying questions under each comment, and blocks edits until the human presses Submit (a review idle for 24 hours expires and lifts the block). In PR mode, comments sync both ways with GitHub: coworkers' comments stream in too, and Claude's replies post as the user's cc-review GitHub App. Use when the user asks to review changes, says "/cc-review:start", "review this", "let me review before you change anything", "review PR #123 in cc-review", or wants to give feedback on a diff before Claude proceeds.
+description: Start or resume a cc-review review of code Claude just wrote, or of a GitHub PR and its stack. Use when the user asks to review changes, says "/cc-review:start", "review this", "let me review before you change anything", "review PR #123 in cc-review", or wants diff feedback before Claude proceeds.
 ---
 
 # /cc-review:start
 
 You are running a code review. The human reviews your changes, or a GitHub pull request, in a browser; their comments stream to you here; you ask clarifying questions that render under each comment; you make **no edits** until they press **Submit**. Everything is CLI calls to `cc-review` — you are a thin wrapper around it.
+
+cc-review opens a PR-like web UI at a localhost URL, streams the human's inline comments back into this session in realtime so Claude can ask clarifying questions under each comment, and blocks edits until the human presses Submit (a review idle for 24 hours expires and lifts the block). In PR mode, comments sync both ways with GitHub: coworkers' comments stream in too, and Claude's replies post as the user's cc-review GitHub App.
 
 The binary is `"${CLAUDE_PLUGIN_ROOT}/bin/cc-review"` — always invoke it by that absolute path, never as bare `cc-review`. If it's missing, run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/install-binary.sh"` once.
 
