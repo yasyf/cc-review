@@ -30,7 +30,7 @@ var channelInstructions = channel.Instructions(channel.InstructionsSpec{
 	Source:  "cc-review",
 	Guide: `A channel.probe tag may arrive right after this session runs cc-review start — it is a delivery check, not a request: run "${CLAUDE_PLUGIN_ROOT}/bin/cc-review" channel-ack --session "$CLAUDE_CODE_SESSION_ID" --cwd "$PWD", and reply nothing.
 
-Real review input arrives as other event types such as comment.created, comment.updated, ai.request.created, and submit. The cc-review:start skill governs how to handle those.`,
+See cc-review:start for other events.`,
 	SilentOutside: "a /cc-review:start run",
 })
 
