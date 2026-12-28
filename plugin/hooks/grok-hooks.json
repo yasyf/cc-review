@@ -1,0 +1,34 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "\"${GROK_PLUGIN_ROOT}/bin/cc-review\" session-record" }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          { "type": "command", "command": "\"${GROK_PLUGIN_ROOT}/bin/cc-review\" guard-edit" }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          { "type": "command", "command": "\"${GROK_PLUGIN_ROOT}/bin/cc-review\" turn-start" }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "\"${GROK_PLUGIN_ROOT}/bin/cc-review\" turn-end" },
+          { "type": "command", "command": "\"${GROK_PLUGIN_ROOT}/bin/cc-review\" channel-check", "timeout": 15 }
+        ]
+      }
+    ]
+  }
+}
