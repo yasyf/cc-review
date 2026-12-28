@@ -4,6 +4,8 @@
 
 ## Receive
 
+Real review input arrives as other event types such as comment.created, comment.updated, ai.request.created, and submit. The cc-review:start skill governs how to handle those.
+
 Each `<channel>` tag is one event. React to it exactly as skill step 4 — `Read` the file under a `comment.created`/`comment.updated`, dispatch a `cc-review:organize` agent for `ai.request.created`, treat the rest as informational, and end on `submit` (step 5). You are **not** in a team on this route, so organize is a background **Agent** (`subagent_type: "cc-review:organize"`, `run_in_background: true`, full model).
 
 ## Write back

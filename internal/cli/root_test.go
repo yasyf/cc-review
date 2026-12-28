@@ -2,6 +2,8 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
+	"strings"
 	"testing"
 
 	ccd "github.com/yasyf/cc-interact/daemon"
@@ -59,5 +61,37 @@ func TestVersionFlag(t *testing.T) {
 				t.Errorf("--version output = %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestMCPInstructionsBound(t *testing.T) {
+	testhome.Temp(t)
+	cases := []struct {
+		args    []string
+		wantMin int
+	}{
+		{[]string{"mcp-channel"}, 1},
+		{[]string{"tools"}, 0},
+	}
+	for _, tc := range cases {
+		root := NewRootCmd()
+		var out bytes.Buffer
+		root.SetIn(strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}` + "\n"))
+		root.SetOut(&out)
+		root.SetArgs(tc.args)
+		if err := root.ExecuteContext(t.Context()); err != nil {
+			t.Fatalf("%v: %v", tc.args, err)
+		}
+		var resp struct {
+			Result struct {
+				Instructions string `json:"instructions"`
+			} `json:"result"`
+		}
+		if err := json.Unmarshal(out.Bytes(), &resp); err != nil {
+			t.Fatalf("%v: decode initialize: %v", tc.args, err)
+		}
+		if n := len(resp.Result.Instructions); n < tc.wantMin || n > 600 {
+			t.Errorf("%v instructions = %d UTF-8 bytes, want %d-600", tc.args, n, tc.wantMin)
+		}
 	}
 }
