@@ -2,6 +2,7 @@ package releasecontract
 
 import (
 	"encoding/json"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -21,7 +22,7 @@ func readPluginJSON(t *testing.T, rel string) map[string]any {
 	if !ok {
 		t.Fatal("locate test source")
 	}
-	data, err := os.ReadFile(filepath.Join(filepath.Dir(source), "..", "..", "plugin", rel))
+	data, err := fs.ReadFile(os.DirFS(filepath.Join(filepath.Dir(source), "..", "..", "plugin")), rel)
 	if err != nil {
 		t.Fatal(err)
 	}
